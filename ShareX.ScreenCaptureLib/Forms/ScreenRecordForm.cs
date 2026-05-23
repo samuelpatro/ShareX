@@ -98,7 +98,7 @@ namespace ShareX.ScreenCaptureLib
         {
             InitializeComponent();
             ShareXResources.ApplyTheme(this);
-            niTray.Icon = ShareXResources.Icon;
+            SetTrayIcon(ShareXResources.Icon);
 
             borderRectangle = regionRectangle.Offset(1);
             borderRectangle0Based = new Rectangle(0, 0, borderRectangle.Width, borderRectangle.Height);
@@ -133,6 +133,14 @@ namespace ShareX.ScreenCaptureLib
         {
             if (disposing)
             {
+                if (niTray != null && niTray.Icon != null)
+                {
+                    Icon trayIcon = niTray.Icon;
+                    niTray.Icon = null;
+                    trayIcon.DisposeHandle();
+                    trayIcon.Dispose();
+                }
+
                 if (components != null)
                 {
                     components.Dispose();
@@ -145,6 +153,18 @@ namespace ShareX.ScreenCaptureLib
             }
 
             base.Dispose(disposing);
+        }
+
+        // Tray icons are created via ToIcon()/GetProgressIcon() which allocate an unmanaged HICON (a USER
+        // object) that NotifyIcon does not own. The previous icon's handle must be destroyed on every swap,
+        // otherwise each recording leaks USER objects and eventually triggers "Error creating window handle".
+        private void SetTrayIcon(Icon icon)
+        {
+            using (Icon oldIcon = niTray.Icon)
+            {
+                niTray.Icon = icon;
+                oldIcon?.DisposeHandle();
+            }
         }
 
         private Rectangle GetRecordingRegion(Point windowLocation)
@@ -266,7 +286,7 @@ namespace ShareX.ScreenCaptureLib
                 case ScreenRecordingStatus.Working:
                     string trayTextWorking = "ShareX - " + Resources.ScreenRecordForm_StartRecording_Click_tray_icon_to_stop_recording_;
                     niTray.Text = trayTextWorking.Truncate(63);
-                    niTray.Icon = Resources.control_record.ToIcon();
+                    SetTrayIcon(Resources.control_record.ToIcon());
                     btnStart.Text = Resources.ScreenRecordForm_Stop;
                     tsmiStart.Text = Resources.ScreenRecordForm_Stop;
                     tsmiStart.Image = Resources.tick;
@@ -283,7 +303,7 @@ namespace ShareX.ScreenCaptureLib
                         string trayTextBeforeStart = "ShareX - " + Resources.ScreenRecordForm_StartRecording_Click_tray_icon_to_start_recording_;
                         niTray.Text = trayTextBeforeStart.Truncate(63);
                     }
-                    niTray.Icon = Resources.control_record_yellow.ToIcon();
+                    SetTrayIcon(Resources.control_record_yellow.ToIcon());
                     btnPause.Text = Resources.Resume;
                     tsmiPause.Text = Resources.Resume;
                     tsmiPause.Image = Resources.control;
@@ -292,7 +312,7 @@ namespace ShareX.ScreenCaptureLib
                     Refresh();
                     break;
                 case ScreenRecordingStatus.Recording:
-                    niTray.Icon = Resources.control_record.ToIcon();
+                    SetTrayIcon(Resources.control_record.ToIcon());
                     btnPause.Text = Resources.Pause;
                     tsmiPause.Text = Resources.Pause;
                     tsmiPause.Image = Resources.control_pause;
@@ -310,7 +330,7 @@ namespace ShareX.ScreenCaptureLib
                     case ScreenRecordState.Waiting:
                         string trayTextWaiting = "ShareX - " + Resources.ScreenRecordForm_StartRecording_Waiting___;
                         niTray.Text = trayTextWaiting.Truncate(63);
-                        niTray.Icon = Resources.control_record_yellow.ToIcon();
+                        SetTrayIcon(Resources.control_record_yellow.ToIcon());
                         cmsMain.Enabled = false;
                         niTray.Visible = true;
                         break;
@@ -337,7 +357,7 @@ namespace ShareX.ScreenCaptureLib
                         cmsMain.Enabled = false;
                         string trayTextAfterStop = "ShareX - " + Resources.ScreenRecordForm_StartRecording_Encoding___;
                         niTray.Text = trayTextAfterStop.Truncate(63);
-                        niTray.Icon = Resources.camcorder__pencil.ToIcon();
+                        SetTrayIcon(Resources.camcorder__pencil.ToIcon());
                         break;
                 }
             });
@@ -370,11 +390,7 @@ namespace ShareX.ScreenCaptureLib
                     icon = Resources.camcorder__pencil.ToIcon();
                 }
 
-                using (Icon oldIcon = niTray.Icon)
-                {
-                    niTray.Icon = icon;
-                    oldIcon.DisposeHandle();
-                }
+                SetTrayIcon(icon);
 
                 lastIconStatus = progress;
             }

@@ -35,9 +35,10 @@ namespace ShareX.ScreenCaptureLib
 
         public void UpdateCursor(IntPtr cursorHandle, Point position)
         {
-            Icon icon = Icon.FromHandle(cursorHandle);
-            Bitmap bmpCursor = icon.ToBitmap();
-            UpdateCursor(bmpCursor, position);
+            using (Icon icon = Icon.FromHandle(cursorHandle))
+            {
+                UpdateCursor(icon.ToBitmap(), position);
+            }
         }
 
         public void UpdateCursor(Bitmap bmpCursor, Point position)

@@ -161,8 +161,10 @@ namespace ShareX.HelpersLib
         {
             if (IsDefaultSize || Size.IsEmpty)
             {
-                Icon icon = Icon.FromHandle(Handle);
-                return icon.ToBitmap();
+                using (Icon icon = Icon.FromHandle(Handle))
+                {
+                    return icon.ToBitmap();
+                }
             }
 
             Bitmap bmp = new Bitmap(Size.Width, Size.Height, PixelFormat.Format32bppArgb);
